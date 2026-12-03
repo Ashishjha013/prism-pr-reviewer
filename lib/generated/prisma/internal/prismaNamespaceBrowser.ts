@@ -53,6 +53,9 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   Test: 'Test',
   User: 'User',
+  GithubInstallation: 'GithubInstallation',
+  PullRequest: 'PullRequest',
+  RepoSync: 'RepoSync',
   Session: 'Session',
   Account: 'Account',
   Verification: 'Verification'
@@ -93,6 +96,53 @@ export const UserScalarFieldEnum = {
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const GithubInstallationScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  installationId: 'installationId',
+  accountLogin: 'accountLogin',
+  accountType: 'accountType',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GithubInstallationScalarFieldEnum = (typeof GithubInstallationScalarFieldEnum)[keyof typeof GithubInstallationScalarFieldEnum]
+
+
+export const PullRequestScalarFieldEnum = {
+  id: 'id',
+  installationId: 'installationId',
+  repoFullName: 'repoFullName',
+  prNumber: 'prNumber',
+  title: 'title',
+  authorLogin: 'authorLogin',
+  headSha: 'headSha',
+  baseBranch: 'baseBranch',
+  status: 'status',
+  reviewComment: 'reviewComment',
+  reviewedAt: 'reviewedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PullRequestScalarFieldEnum = (typeof PullRequestScalarFieldEnum)[keyof typeof PullRequestScalarFieldEnum]
+
+
+export const RepoSyncScalarFieldEnum = {
+  id: 'id',
+  installationId: 'installationId',
+  repoFullName: 'repoFullName',
+  branch: 'branch',
+  status: 'status',
+  chunkCount: 'chunkCount',
+  syncedAt: 'syncedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RepoSyncScalarFieldEnum = (typeof RepoSyncScalarFieldEnum)[keyof typeof RepoSyncScalarFieldEnum]
 
 
 export const SessionScalarFieldEnum = {

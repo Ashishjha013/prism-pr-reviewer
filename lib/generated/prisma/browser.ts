@@ -28,6 +28,21 @@ export type Test = Prisma.TestModel
  */
 export type User = Prisma.UserModel
 /**
+ * Model GithubInstallation
+ * 
+ */
+export type GithubInstallation = Prisma.GithubInstallationModel
+/**
+ * Model PullRequest
+ * 
+ */
+export type PullRequest = Prisma.PullRequestModel
+/**
+ * Model RepoSync
+ * 
+ */
+export type RepoSync = Prisma.RepoSyncModel
+/**
  * Model Session
  * 
  */

@@ -1,10 +1,13 @@
+import { inngest } from "@/features/inngest/client";
 import { savePullRequest } from "@/features/reviews/server/save-pull-request";
 import { getGithubApp } from "../utils/github-app";
 
 const REVIEWABLE_ACTIONS = ["opened", "synchronize", "reopened"];
 
 export type PullRequestWebhookPayload = {
+  /** Webhook action, e.g. `opened`, `synchronize`, `reopened` */
   action: string;
+  /** GitHub App installation that received the event */
   installation: { id: number };
   repository: { full_name: string };
   pull_request: {
@@ -50,6 +53,11 @@ export async function handleGithubWebhook(request: Request) {
   }
 
   const pullRequest = await savePullRequest(event);
+
+  await inngest.send({
+    name: "github/pr.received",
+    data: { pullRequestId: pullRequest.id },
+  });
 
   return Response.json({ received: true });
 }

@@ -4,6 +4,10 @@ import { getGithubApp } from "@/features/github/utils/github-app";
 import { getPineconeIndex } from "@/features/pinecone/client";
 import { prisma } from "@/lib/db";
 import { inngest } from "@/features/inngest/client";
+import type {
+  RepoSyncStatus,
+  RepoSyncStatusInfo,
+} from "@/features/repo-sync/types";
 
 const MAX_FILE_SIZE_BYTES = 100_000;
 const MAX_FILES = 200;
@@ -137,7 +141,7 @@ export async function getRepoFiles(
 
 export async function deleteRepoNamespace(namespace: string) {
   const index = getPineconeIndex();
-  await index.deleteNamespace(namespace);
+  await index.namespace(namespace).documents.delete({ deleteAll: true });
 }
 
 export async function saveRepoChunks(namespace: string, chunks: CodeChunk[]) {
@@ -146,44 +150,98 @@ export async function saveRepoChunks(namespace: string, chunks: CodeChunk[]) {
   for (let start = 0; start < chunks.length; start += UPSERT_BATCH_SIZE) {
     const batch = chunks.slice(start, start + UPSERT_BATCH_SIZE);
 
-    const records = batch.map((chunk) => ({
-      id: chunk.id,
-      text: chunk.text,
+    const documents = batch.map((chunk) => ({
+      _id: chunk.id,
+      chunk_text: chunk.text,
       filePath: chunk.filePath,
     }));
 
-    await index.namespace(namespace).upsertRecords({ records });
+    await index.namespace(namespace).documents.upsert({ documents });
   }
 }
 
-export async function getRepoSyncStatuses(repoFullNames: string[]) {
+function parseRepoSyncStatus(status: string): RepoSyncStatus {
+  if (
+    status === "pending" ||
+    status === "syncing" ||
+    status === "synced" ||
+    status === "failed"
+  ) {
+    return status;
+  }
+
+  throw new Error(`Unknown repository sync status: ${status}`);
+}
+
+export async function getRepoSyncStatuses(
+  installationId: number,
+  repoFullNames: string[],
+) {
   const syncs = await prisma.repoSync.findMany({
-    where: { repoFullName: { in: repoFullNames } },
+    where: { installationId, repoFullName: { in: repoFullNames } },
     select: { repoFullName: true, status: true },
   });
 
-  const statusByRepo: Record<string, string> = {};
+  const statusByRepo: Record<string, RepoSyncStatus> = {};
 
   for (const sync of syncs) {
-    statusByRepo[sync.repoFullName] = sync.status;
+    statusByRepo[sync.repoFullName] = parseRepoSyncStatus(sync.status);
   }
 
   return statusByRepo;
+}
+
+export async function getInstallationRepoSyncStatuses(
+  installationId: number,
+): Promise<Record<string, RepoSyncStatusInfo>> {
+  const syncs = await prisma.repoSync.findMany({
+    where: { installationId },
+    select: {
+      repoFullName: true,
+      status: true,
+      updatedAt: true,
+      syncedAt: true,
+      chunkCount: true,
+    },
+  });
+
+  const statuses: Record<string, RepoSyncStatusInfo> = {};
+
+  for (const sync of syncs) {
+    statuses[sync.repoFullName] = {
+      status: parseRepoSyncStatus(sync.status),
+      updatedAt: sync.updatedAt.toISOString(),
+      syncedAt: sync.syncedAt?.toISOString() ?? null,
+      chunkCount: sync.chunkCount,
+    };
+  }
+
+  return statuses;
 }
 
 export async function triggerRepoSync(
   installationId: number,
   repoFullName: string,
   branch: string,
-) {
+): Promise<string> {
   const repoSync = await prisma.repoSync.upsert({
     where: { repoFullName },
     create: { installationId, repoFullName, branch, status: "pending" },
     update: { installationId, branch, status: "pending" },
   });
 
-  await inngest.send({
-    name: "repo/sync.requested",
-    data: { repoSyncId: repoSync.id },
-  });
+  try {
+    await inngest.send({
+      name: "repo/sync.requested",
+      data: { repoSyncId: repoSync.id },
+    });
+  } catch (error) {
+    await prisma.repoSync.update({
+      where: { id: repoSync.id },
+      data: { status: "failed" },
+    });
+    throw error;
+  }
+
+  return repoSync.updatedAt.toISOString();
 }

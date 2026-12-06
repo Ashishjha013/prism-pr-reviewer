@@ -1,6 +1,6 @@
 "use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,8 @@ import { DashboardRepo } from "../lib/types";
 import { statusBadge } from "../lib/status-style";
 import { LockIcon, LockKeyOpenIcon, StarIcon } from "@phosphor-icons/react";
 import SyncRepoButton from "@/features/repo-sync/components/sync-repo-button";
-// import SyncRepoButton from "@/features/repo-sync/components/sync-repo-button";
+import { repoSyncStatusesQuery } from "@/features/repo-sync/lib/repo-sync-query";
+import type { RepoSyncStatusInfo } from "@/features/repo-sync/types";
 
 type Filter = "all" | "public" | "private";
 
@@ -35,6 +36,7 @@ export function RepoList() {
     isPending,
     isError,
   } = useInfiniteQuery(githubReposInfiniteQuery);
+  const { data: syncStatusData } = useQuery(repoSyncStatusesQuery);
 
   const loading = isPending && !data;
 
@@ -131,7 +133,13 @@ export function RepoList() {
       </TableRow>
     );
   } else {
-    rows = visibleRepos.map((repo) => <RepoRow key={repo.id} repo={repo} />);
+    rows = visibleRepos.map((repo) => (
+      <RepoRow
+        key={repo.id}
+        repo={repo}
+        syncInfo={syncStatusData?.statuses[repo.fullName] ?? null}
+      />
+    ));
   }
 
   return (
@@ -184,7 +192,13 @@ export function RepoList() {
   );
 }
 
-function RepoRow({ repo }: { repo: DashboardRepo }) {
+function RepoRow({
+  repo,
+  syncInfo,
+}: {
+  repo: DashboardRepo;
+  syncInfo: RepoSyncStatusInfo | null;
+}) {
   const tone = repo.visibility === "public" ? "info" : "warning";
 
   return (
@@ -222,7 +236,8 @@ function RepoRow({ repo }: { repo: DashboardRepo }) {
         <SyncRepoButton
           repoFullName={repo.fullName}
           branch={repo.defaultBranch}
-          syncStatus={repo.syncStatus ?? null}
+          syncStatus={syncInfo?.status ?? repo.syncStatus ?? null}
+          syncInfo={syncInfo}
         />
       </TableCell>
     </TableRow>

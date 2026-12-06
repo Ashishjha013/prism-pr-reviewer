@@ -4,7 +4,7 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
-import { Toaster } from "@/components/ui/toast";
+import { Toaster } from "sonner";
 
 const oxanium = Oxanium({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -50,7 +50,12 @@ export default function RootLayout({
             disableTransitionOnChange
           >
             {children}
-            <Toaster />
+            <Toaster
+              position="bottom-right"
+              theme="dark"
+              richColors
+              closeButton
+            />
           </ThemeProvider>
         </QueryProvider>
       </body>

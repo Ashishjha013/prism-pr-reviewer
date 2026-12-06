@@ -23,5 +23,5 @@ export async function syncRepoCodebase(repoFullName: string, branch: string) {
     throw new Error("Missing required parameters");
   }
 
-  await triggerRepoSync(installationId, repoFullName, branch);
+  return triggerRepoSync(installationId, repoFullName, branch);
 }

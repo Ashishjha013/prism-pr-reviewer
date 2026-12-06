@@ -24,13 +24,30 @@ function buildDisconnectedStatus(): GithubInstallationStatus {
   return { connected: false, accountLogin: null, installedAt: null };
 }
 
-export async function getInstallationStatus(userId: string) {
-  const installation = await prisma.githubInstallation.findUnique({
+export type UserGithubInstallation = {
+  installationId: number;
+  accountLogin: string | null;
+  createdAt: Date;
+};
+
+export async function getUserGithubInstallation(
+  userId: string,
+): Promise<UserGithubInstallation | null> {
+  return prisma.githubInstallation.findUnique({
     where: {
       userId,
     },
+    select: {
+      installationId: true,
+      accountLogin: true,
+      createdAt: true,
+    },
   });
+}
 
+export function buildInstallationStatus(
+  installation: UserGithubInstallation | null,
+): GithubInstallationStatus {
   if (!installation) {
     return buildDisconnectedStatus();
   }
@@ -40,6 +57,11 @@ export async function getInstallationStatus(userId: string) {
     accountLogin: installation.accountLogin,
     installedAt: installation.createdAt.toISOString(),
   };
+}
+
+export async function getInstallationStatus(userId: string) {
+  const installation = await getUserGithubInstallation(userId);
+  return buildInstallationStatus(installation);
 }
 
 export async function saveInstallation(userId: string, installationId: number) {

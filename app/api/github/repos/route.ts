@@ -2,7 +2,6 @@ import { getServerSession } from "@/features/auth/actions";
 import { getUserInstallationId } from "@/features/github/server/installation";
 import { getInstallationReposPage } from "@/features/github/server/repos";
 import { getRepoSyncStatuses } from "@/features/repo-sync/server/repo-sync";
-import { dataTagErrorSymbol } from "@tanstack/react-query";
 import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
@@ -25,7 +24,7 @@ export async function GET(request: Request) {
   const data = await getInstallationReposPage(installationId, page);
 
   const repoFullNames = data.repos.map((repo) => repo.fullName);
-  const syncStatuses = await getRepoSyncStatuses(repoFullNames);
+  const syncStatuses = await getRepoSyncStatuses(installationId, repoFullNames);
 
   const repos = data.repos.map((repo) => ({
     ...repo,

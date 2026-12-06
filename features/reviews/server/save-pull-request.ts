@@ -28,9 +28,12 @@ export async function savePullRequest(payload: PullRequestWebhookPayload) {
     },
     update: {
       title: payload.pull_request.title,
+      authorLogin: getAuthorLogin(payload.pull_request.user),
       headSha: payload.pull_request.head.sha,
-
+      baseBranch: payload.pull_request.base.ref,
       status: "pending",
+      reviewComment: null,
+      reviewedAt: null,
     },
   });
 }

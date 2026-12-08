@@ -58,20 +58,13 @@ export async function handleGithubWebhook(request: Request) {
   const pullRequest = await savePullRequest(event);
 
   const userId = await getUserIdByInstallationId(event.installation.id);
+  if (userId && !(await canUserReview(userId))) {
+    await prisma.pullRequest.update({
+      where: { id: pullRequest.id },
+      data: { status: "rate_limited" },
+    });
 
-  if (userId) {
-    const allowed = await canUserReview(userId);
-    if (!allowed) {
-      await prisma.pullRequest.update({
-        where: {
-          id: pullRequest.id,
-        },
-        data: {
-          status: "rate_limited",
-        },
-      });
-      return Response.json({ received: true, rateLimited: true });
-    }
+    return Response.json({ received: true, rateLimited: true });
   }
 
   await inngest.send({

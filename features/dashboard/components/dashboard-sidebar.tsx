@@ -33,20 +33,25 @@ export function DashboardSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton
               size="lg"
-              tooltip="PrismAIReview"
+              tooltip="Prism PR Reviewer"
               render={
                 <Link href={DASHBOARD_ROUTES.overview}>
-                  <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-none bg-sidebar">
+                  <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-primary/10 bg-gradient-to-br from-white to-violet-100 dark:from-slate-800 dark:to-indigo-950">
                     <Image
                       src="/logo2.svg"
                       alt=""
-                      width={62}
-                      height={62}
+                      width={42}
+                      height={42}
                       className="object-contain"
                     />
                   </span>
                   <span className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-                    <span className="truncate font-medium">PrismAIReview</span>
+                    <span className="truncate font-semibold">
+                      Prism PR Reviewer
+                    </span>
+                    <span className="truncate text-[11px] text-muted-foreground">
+                      AI code review
+                    </span>
                   </span>
                 </Link>
               }

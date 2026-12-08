@@ -143,7 +143,7 @@ export function RepoList() {
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-4 p-6">
+    <div className="flex flex-1 flex-col gap-4 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <Tabs
           value={filter}
@@ -165,7 +165,7 @@ export function RepoList() {
         />
       </div>
 
-      <div className="rounded-none border border-border">
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm shadow-slate-950/[0.025]">
         <Table>
           <TableHeader>
             <TableRow>

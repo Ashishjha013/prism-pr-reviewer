@@ -13,22 +13,22 @@ datasource db {
 }
 
 model Test {
-  id    String @id @default(cuid())
+  id    String @id @default(uuid())
   title String
 }
 
 model User {
-  id                     String              @id
+  id                     String    @id
   name                   String
   email                  String
-  emailVerified          Boolean             @default(false)
+  emailVerified          Boolean   @default(false)
   image                  String?
-  plan                   String              @default("free") // free | pro
+  plan                   String    @default("free")
   razorpaySubscriptionId String?
-  subscriptionStatus     String? // active | canceled | trialing
+  subscriptionStatus     String?
   subscriptionRenewsAt   DateTime?
-  createdAt              DateTime            @default(now())
-  updatedAt              DateTime            @updatedAt
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
   sessions               Session[]
   accounts               Account[]
   githubInstallation     GithubInstallation?

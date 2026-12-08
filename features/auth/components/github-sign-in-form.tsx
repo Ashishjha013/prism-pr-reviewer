@@ -24,7 +24,12 @@ function SubmitButton() {
   }
 
   return (
-    <Button type="submit" className={"w-full"} size={"lg"} disabled={pending}>
+    <Button
+      type="submit"
+      className="h-11 w-full rounded-lg bg-slate-950 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200"
+      size="lg"
+      disabled={pending}
+    >
       {buttonIcon}
       {buttonLabel}
     </Button>

@@ -9,6 +9,7 @@
 
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { ThemeToggle } from "@/components/providers/theme-toggle";
 
 type DashboardHeaderProps = {
   title: string;
@@ -24,17 +25,22 @@ type DashboardHeaderProps = {
  */
 export function DashboardHeader({ title, description }: DashboardHeaderProps) {
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-4">
+    <header className="sticky top-0 z-20 flex min-h-16 shrink-0 items-center gap-3 border-b border-border/80 bg-background/90 px-4 backdrop-blur sm:px-6">
       {/* Opens/closes the sidebar on smaller screens or icon-collapsed mode */}
       <SidebarTrigger className="-ml-1" />
-      <Separator orientation="vertical" className="mr-2 h-4" />
+      <Separator orientation="vertical" className="h-5" />
       <div className="flex min-w-0 flex-col">
-        <h1 className="truncate text-sm font-medium">{title}</h1>
+        <h1 className="truncate text-base font-semibold tracking-tight sm:text-lg">
+          {title}
+        </h1>
         {description ? (
-          <p className="truncate text-xs text-muted-foreground">
+          <p className="truncate text-xs text-muted-foreground sm:text-sm">
             {description}
           </p>
         ) : null}
+      </div>
+      <div className="ml-auto">
+        <ThemeToggle />
       </div>
     </header>
   );

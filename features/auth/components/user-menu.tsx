@@ -1,5 +1,5 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { authClient } from "@/lib/auth-clients";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -15,7 +15,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SIGN_IN_PATH } from "../utils";
-import { CaretCircleUpIcon, SignOutIcon } from "@phosphor-icons/react";
+import {
+  CaretCircleUpIcon,
+  SignOutIcon,
+  SpinnerGapIcon,
+} from "@phosphor-icons/react";
+import { toast } from "sonner";
 
 const DEFAULT_PLAN = "Free";
 
@@ -73,17 +78,27 @@ export function UserMenu({
   plan = DEFAULT_PLAN,
   className,
 }: UserMenuProps) {
-  const router = useRouter();
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const displayName = getDisplayName(user);
 
   const handleSignOut = async () => {
-    await authClient.signOut({
-      fetchOptions: {
-        onSuccess: () => {
-          router.push(SIGN_IN_PATH);
-        },
-      },
-    });
+    setIsSigningOut(true);
+
+    try {
+      const { error } = await authClient.signOut();
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      window.location.replace(SIGN_IN_PATH);
+    } catch (error) {
+      setIsSigningOut(false);
+      toast.error("Could not log out", {
+        description:
+          error instanceof Error ? error.message : "Please try again.",
+      });
+    }
   };
 
   return (
@@ -141,9 +156,13 @@ export function UserMenu({
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem variant="destructive" onClick={handleSignOut}>
-            <SignOutIcon />
-            Log out
+          <DropdownMenuItem
+            variant="destructive"
+            disabled={isSigningOut}
+            onClick={handleSignOut}
+          >
+            {isSigningOut ? <SpinnerGapIcon className="animate-spin" /> : <SignOutIcon />}
+            {isSigningOut ? "Logging out…" : "Log out"}
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

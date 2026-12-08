@@ -23,7 +23,7 @@ export const githubReposInfiniteQuery = infiniteQueryOptions({
       throw new Error("Failed to load repositories");
     }
 
-    return response.json();
+    return (await response.json()) as GithubReposPage;
   },
   initialPageParam: 1,
   getNextPageParam: (lastPage) => {

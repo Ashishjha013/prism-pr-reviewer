@@ -32,7 +32,7 @@ export function OverviewContent({
   const activeReviews = pullRequests.pending + pullRequests.processing;
 
   return (
-    <main className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
+    <main className="flex flex-1 flex-col gap-6 bg-background p-4 sm:p-6 lg:p-8">
       {!installation.connected && (
         <Card className="border-primary/20 bg-primary/[0.03]">
           <CardContent className="flex flex-col gap-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
@@ -221,11 +221,13 @@ function SummaryCard({
   detail: string;
 }) {
   return (
-    <Card>
+    <Card className="transition-shadow hover:shadow-md hover:shadow-slate-950/[0.04]">
       <CardContent className="space-y-3 pt-4">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-medium text-muted-foreground">{label}</p>
-          <span className="text-muted-foreground">{icon}</span>
+          <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            {icon}
+          </span>
         </div>
         <p className="truncate text-xl font-semibold tracking-tight">{value}</p>
         <p className="truncate text-xs text-muted-foreground">{detail}</p>

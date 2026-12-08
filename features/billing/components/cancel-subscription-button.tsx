@@ -5,8 +5,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { cancelSubscription } from "@/lib/billing";
 import { statusButtonClass } from "@/features/dashboard/lib/status-style";
+import { cancelSubscription } from "@/lib/billing";
 
 type CancelSubscriptionButtonProps = {
   disabled?: boolean;
@@ -24,7 +24,7 @@ export function CancelSubscriptionButton({
     try {
       await cancelSubscription();
       toast.success(
-        "Subscription canceled. Pro access continues until renewal date.",
+        "Subscription canceled. Pro access continues until the renewal date.",
       );
       router.refresh();
     } catch (error) {

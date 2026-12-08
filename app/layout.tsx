@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Oxanium } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { AppToaster } from "@/components/providers/app-toaster";
 import { QueryProvider } from "@/components/providers/query-provider";
-import { Toaster } from "sonner";
-
-const oxanium = Oxanium({ subsets: ["latin"], variable: "--font-sans" });
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -38,7 +36,6 @@ export default function RootLayout({
         geistSans.variable,
         geistMono.variable,
         "font-sans",
-        oxanium.variable,
       )}
       suppressHydrationWarning
     >
@@ -46,17 +43,12 @@ export default function RootLayout({
         <QueryProvider>
           <ThemeProvider
             attribute="class"
-            defaultTheme="dark"
+            defaultTheme="light"
             enableSystem
             disableTransitionOnChange
           >
             {children}
-            <Toaster
-              position="bottom-right"
-              theme="dark"
-              richColors
-              closeButton
-            />
+            <AppToaster />
           </ThemeProvider>
         </QueryProvider>
       </body>

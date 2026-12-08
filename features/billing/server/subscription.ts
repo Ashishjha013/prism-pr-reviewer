@@ -15,17 +15,31 @@ export async function getUserSubscription(
   });
 
   if (!user) {
-    return { plan: "free", status: "active", renewsAt: null };
+    throw new Error("User not found while loading subscription.");
   }
 
   const renewsAt = user.subscriptionRenewsAt?.toISOString() ?? null;
 
-  if (user.plan !== "pro") {
-    return { plan: "free", status: "active", renewsAt };
+  if (user.subscriptionStatus === "pending") {
+    return {
+      plan: "free",
+      status: "trialing",
+      renewsAt,
+      cancelAtPeriodEnd: false,
+    };
   }
 
-  if (user.subscriptionStatus === "pending") {
-    return { plan: "free", status: "trialing", renewsAt };
+  if (user.plan !== "pro") {
+    return {
+      plan: "free",
+      status:
+        user.subscriptionStatus === "canceled" ||
+        user.subscriptionStatus === "halted"
+          ? "canceled"
+          : "active",
+      renewsAt: null,
+      cancelAtPeriodEnd: false,
+    };
   }
 
   if (user.subscriptionStatus === "canceled") {
@@ -34,24 +48,50 @@ export async function getUserSubscription(
       user.subscriptionRenewsAt > new Date();
 
     if (stillActive) {
-      return { plan: "pro", status: "active", renewsAt };
+      return { plan: "pro", status: "active", renewsAt, cancelAtPeriodEnd: true };
     }
 
-    return { plan: "free", status: "canceled", renewsAt };
+    return {
+      plan: "free",
+      status: "canceled",
+      renewsAt,
+      cancelAtPeriodEnd: false,
+    };
   }
 
   if (user.subscriptionStatus === "active") {
-    return { plan: "pro", status: "active", renewsAt };
+    return { plan: "pro", status: "active", renewsAt, cancelAtPeriodEnd: false };
   }
 
-  return { plan: "free", status: "canceled", renewsAt };
+  return {
+    plan: "free",
+    status: "canceled",
+    renewsAt,
+    cancelAtPeriodEnd: false,
+  };
 }
 
 export async function createProSubscription(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      razorpaySubscriptionId: true,
+      subscriptionStatus: true,
+    },
+  });
+
+  if (!user) {
+    throw new Error("User not found while starting subscription.");
+  }
+
   const subscription = await getUserSubscription(userId);
 
   if (subscription.plan === "pro" && subscription.status === "active") {
     throw new Error("You already have an active Pro subscription.");
+  }
+
+  if (user.subscriptionStatus === "pending" && user.razorpaySubscriptionId) {
+    return { subscriptionId: user.razorpaySubscriptionId };
   }
 
   const planId = process.env.RAZORPAY_PLAN_ID;
@@ -59,8 +99,7 @@ export async function createProSubscription(userId: string) {
     throw new Error("Razorpay plan is not configured.");
   }
 
-  const razorpay = getRazorpay();
-  const razorpaySubscription = await razorpay.subscriptions.create({
+  const razorpaySubscription = await getRazorpay().subscriptions.create({
     plan_id: planId,
     total_count: 12,
     customer_notify: 1,
@@ -81,15 +120,21 @@ export async function createProSubscription(userId: string) {
 export async function cancelProSubscription(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { razorpaySubscriptionId: true },
+    select: {
+      razorpaySubscriptionId: true,
+      subscriptionStatus: true,
+    },
   });
 
   if (!user?.razorpaySubscriptionId) {
     throw new Error("No active subscription found.");
   }
 
-  const razorpay = getRazorpay();
-  await razorpay.subscriptions.cancel(user.razorpaySubscriptionId, 1);
+  if (user.subscriptionStatus === "canceled") {
+    throw new Error("This subscription is already scheduled to cancel.");
+  }
+
+  await getRazorpay().subscriptions.cancel(user.razorpaySubscriptionId, 1);
 
   await prisma.user.update({
     where: { id: userId },

@@ -20,6 +20,17 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Razorpay billing
+
+Configure `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
+`RAZORPAY_PLAN_ID`, and `RAZORPAY_WEBHOOK_SECRET` in `.env`. Create the Pro
+subscription plan in the Razorpay dashboard and use its plan ID.
+
+Apply database changes with `npx prisma migrate deploy`. Configure a Razorpay
+webhook pointing to `https://<your-app-host>/api/razorpay/webhook` and enable
+`subscription.activated`, `subscription.charged`, `subscription.cancelled`,
+`subscription.halted`, and `subscription.completed`.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

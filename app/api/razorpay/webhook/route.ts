@@ -35,10 +35,12 @@ export async function POST(request: Request) {
   }
 
   const expected = createHmac("sha256", secret).update(body).digest("hex");
+  const expectedBytes = Buffer.from(expected);
+  const signatureBytes = Buffer.from(signature);
 
   if (
-    expected.length !== signature.length ||
-    !timingSafeEqual(Buffer.from(expected), Buffer.from(signature))
+    expectedBytes.length !== signatureBytes.length ||
+    !timingSafeEqual(expectedBytes, signatureBytes)
   ) {
     return Response.json({ error: "Invalid signature" }, { status: 401 });
   }
@@ -55,7 +57,7 @@ export async function POST(request: Request) {
   }
 
   const subscription = event.payload.subscription?.entity;
-  if (!subscription) {
+  if (!subscription?.id) {
     return Response.json({ error: "Missing subscription" }, { status: 400 });
   }
 
@@ -88,36 +90,29 @@ export async function POST(request: Request) {
         subscriptionRenewsAt: renewsAt,
       },
     });
-  }
-
-  if (event.event === "subscription.charged") {
+  } else if (event.event === "subscription.charged") {
     await prisma.user.update({
       where: { id: userId },
       data: { subscriptionRenewsAt: renewsAt },
     });
-  }
-
-  if (event.event === "subscription.cancelled") {
+  } else if (event.event === "subscription.cancelled") {
     await prisma.user.update({
       where: { id: userId },
       data: { subscriptionStatus: "canceled" },
     });
-  }
-
-  if (event.event === "subscription.halted") {
+  } else if (event.event === "subscription.halted") {
     await prisma.user.update({
       where: { id: userId },
       data: { subscriptionStatus: "halted" },
     });
-  }
-
-  if (event.event === "subscription.completed") {
+  } else if (event.event === "subscription.completed") {
     await prisma.user.update({
       where: { id: userId },
       data: {
         plan: "free",
         subscriptionStatus: "canceled",
         subscriptionRenewsAt: null,
+        razorpaySubscriptionId: null,
       },
     });
   }

@@ -1,7 +1,9 @@
-import { getUserSubscription } from "@/features/billing/server/subscription";
+import {
+  getUserSubscription,
+} from "@/features/billing/server/subscription";
 import { getUsageSummary } from "@/features/billing/server/usage";
 import { prisma } from "@/lib/db";
-import { UserSettings } from "../types";
+import type { UserSettings } from "../types";
 
 export async function getUserSettings(userId: string): Promise<UserSettings> {
   const user = await prisma.user.findUnique({
@@ -15,11 +17,13 @@ export async function getUserSettings(userId: string): Promise<UserSettings> {
   });
 
   if (!user) {
-    throw new Error("User not found");
+    throw new Error("User not found while loading settings.");
   }
 
-  const subscription = await getUserSubscription(userId);
-  const usage = await getUsageSummary(userId);
+  const [subscription, usage] = await Promise.all([
+    getUserSubscription(userId),
+    getUsageSummary(userId),
+  ]);
 
   return {
     profile: {

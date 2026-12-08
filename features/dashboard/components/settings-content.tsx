@@ -1,276 +1,264 @@
-/**
- * Settings page body with Profile and Subscription tabs.
- *
- * Profile fields are read-only (sourced from GitHub). Subscription tab shows
- * plan details, usage, and upgrade/cancel actions via billing components.
- */
-
 "use client";
 
+import Link from "next/link";
 import { format } from "date-fns";
+import {
+  ArrowRight,
+  CreditCard,
+  GithubLogo,
+  UserCircle,
+} from "@phosphor-icons/react";
 
-import { UpgradeButton } from "@/features/billing/components/upgrade-button";
-
-import type { UserSubscription } from "@/features/dashboard/lib/types";
-import { PLAN_DETAILS } from "@/features/settings/lib/plan-details";
-
-import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { SettingsProfile } from "@/features/settings/types";
-import { UsageSummary } from "@/features/billing/server/usage";
-import { statusBadge } from "../lib/status-style";
 import { CancelSubscriptionButton } from "@/features/billing/components/cancel-subscription-button";
-import {
-  getDisplayName,
-  getInitials,
-} from "@/features/auth/components/user-menu";
+import { UpgradeButton } from "@/features/billing/components/upgrade-button";
+import type { UsageSummary } from "@/features/billing/server/usage";
+import { DASHBOARD_ROUTES } from "@/features/dashboard/lib/routes";
+import type {
+  GithubInstallationStatus,
+  UserSubscription,
+} from "@/features/dashboard/lib/types";
+import { statusBadge } from "@/features/dashboard/lib/status-style";
+import { PLAN_DETAILS } from "@/features/settings/lib/plan-details";
+import type { SettingsProfile } from "@/features/settings/types";
 
 type SettingsContentProps = {
   profile: SettingsProfile;
   subscription: UserSubscription;
   usage: UsageSummary;
+  installation: GithubInstallationStatus;
 };
 
-/**
- * Formats a renewal ISO date for display, or returns null when absent.
- *
- * @param renewsAt - Subscription renewal timestamp or null.
- * @returns Formatted date like "June 12, 2026", or null.
- */
-function formatRenewalDate(renewsAt: string | null): string | null {
-  if (!renewsAt) {
-    return null;
-  }
-
-  return format(new Date(renewsAt), "MMMM d, yyyy");
+function getDisplayName(profile: SettingsProfile) {
+  return profile.name?.trim() || profile.email?.split("@")[0] || "User";
 }
 
-/**
- * Maps subscription status enum to a lowercase label for the UI.
- *
- * @param status - `active`, `trialing`, or `canceled`.
- * @returns Display string for the status line.
- */
-function getSubscriptionStatusLabel(
-  status: UserSubscription["status"],
-): string {
-  if (status === "active") {
-    return "active";
+function getInitials(profile: SettingsProfile) {
+  const source = profile.name?.trim() || profile.email || "U";
+  const parts = source.split(/\s+/).filter(Boolean);
+
+  if (parts.length > 1) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
   }
 
-  if (status === "trialing") {
-    return "trialing";
-  }
-
-  return "canceled";
+  return source.slice(0, 2).toUpperCase();
 }
 
-/**
- * Profile tab — avatar, read-only name/email, member since date.
- *
- * @param profile - User profile from GitHub OAuth.
- * @returns Profile card content.
- */
-function ProfileTab({ profile }: { profile: SettingsProfile }) {
-  const displayName = getDisplayName(profile);
-  const initials = getInitials(profile);
-  const memberSince = format(new Date(profile.memberSince), "MMMM d, yyyy");
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Profile</CardTitle>
-        <CardDescription>
-          Account information from your GitHub sign-in.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Avatar size="lg">
-            {profile.image ? (
-              <AvatarImage src={profile.image} alt={displayName} />
-            ) : null}
-            <AvatarFallback>{initials}</AvatarFallback>
-          </Avatar>
-          <div>
-            <p className="font-medium">{displayName}</p>
-            <p className="text-xs text-muted-foreground">{profile.email}</p>
-            <p className="text-xs text-muted-foreground">
-              Member since {memberSince}
-            </p>
-          </div>
-        </div>
-        <Separator />
-        <div className="grid gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor="name">Display name</Label>
-            <Input id="name" defaultValue={profile.name} readOnly />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              defaultValue={profile.email}
-              readOnly
-            />
-          </div>
-        </div>
-      </CardContent>
-      <CardFooter>
-        <p className="text-xs text-muted-foreground">
-          Profile details are managed by GitHub. Update them in your GitHub
-          account settings.
-        </p>
-      </CardFooter>
-    </Card>
-  );
-}
-
-/**
- * Builds the monthly usage summary line for the subscription tab.
- *
- * @param usage - Review count used and optional monthly limit.
- * @returns Sentence describing current usage.
- */
-function getUsageText(usage: UsageSummary): string {
-  if (usage.limit === null) {
-    return `${usage.used} reviews used this month (unlimited)`;
-  }
-
-  return `${usage.used} / ${usage.limit} reviews used this month`;
-}
-
-/**
- * Subscription tab — plan card, usage, feature list, billing actions.
- *
- * @param subscription - Current plan and billing status.
- * @param usage - Monthly AI review usage counts.
- * @returns Subscription management card.
- */
-function SubscriptionTab({
+function SubscriptionSection({
   subscription,
   usage,
 }: {
   subscription: UserSubscription;
   usage: UsageSummary;
 }) {
-  const planDetails = PLAN_DETAILS[subscription.plan];
-  const renewalDate = formatRenewalDate(subscription.renewsAt);
-  const statusLabel = getSubscriptionStatusLabel(subscription.status);
-
-  const isActive =
-    subscription.status === "active" || subscription.status === "trialing";
-
-  // Visual styling reflects active vs inactive subscription
-  let cardBorderClass = "border-border";
-  let planTextClass = "text-foreground";
-  let statusTextClass = "text-muted-foreground";
-  let badgeTone: "success" | "neutral" | "warning" = "neutral";
-
-  if (isActive) {
-    cardBorderClass = "border-green-500/25";
-    planTextClass = "text-green-800 dark:text-green-300";
-    statusTextClass = "text-green-700 dark:text-green-400";
-    badgeTone = "success";
-  }
-
-  if (subscription.status === "canceled") {
-    badgeTone = "warning";
-  }
+  const plan = PLAN_DETAILS[subscription.plan];
+  const renewalDate = subscription.renewsAt
+    ? format(new Date(subscription.renewsAt), "MMMM d, yyyy")
+    : null;
+  const statusLabel = subscription.cancelAtPeriodEnd
+    ? "Cancellation scheduled"
+    : subscription.status === "trialing"
+      ? "Checkout pending"
+      : subscription.status;
+  const statusTone = subscription.cancelAtPeriodEnd
+    ? "warning"
+    : subscription.status === "active"
+      ? "success"
+      : subscription.status === "trialing"
+        ? "info"
+        : "warning";
+  const usagePercent =
+    usage.limit === null
+      ? null
+      : Math.min((usage.used / usage.limit) * 100, 100);
 
   return (
-    <Card className={cardBorderClass}>
-      <CardHeader>
-        <CardTitle>Subscription</CardTitle>
-        <CardDescription>
-          Manage your plan and billing for AI code reviews.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div
-          className={cn(
-            "flex flex-wrap items-center justify-between gap-4 rounded-none border p-4",
-            isActive
-              ? "border-green-500/30 bg-green-500/5"
-              : "border-border bg-muted/30",
-          )}
-        >
-          <div>
-            <p className={cn("font-medium", planTextClass)}>
-              {planDetails.label} plan
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Status: <span className={statusTextClass}>{statusLabel}</span>
-            </p>
+    <section aria-label="Subscription settings">
+      <Card className="max-w-3xl">
+        <CardHeader className="border-b">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <CreditCard className="size-5" />
+            </span>
+            <div>
+              <CardTitle>Subscription</CardTitle>
+              <CardDescription>
+                Review your plan, monthly usage, and billing status.
+              </CardDescription>
+            </div>
+            <span className={`${statusBadge(statusTone)} ml-auto`}>
+              {statusLabel}
+            </span>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4 pt-4">
+          <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-muted/30 p-4">
+            <div>
+              <p className="font-medium">{plan.label} plan</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {subscription.plan === "pro"
+                  ? "Unlimited AI reviews on connected repositories."
+                  : "5 AI reviews each month. Upgrade for unlimited reviews."}
+              </p>
+            </div>
             {renewalDate ? (
-              <p className="text-xs text-muted-foreground">
-                Renews {renewalDate}
+              <p className="text-sm text-muted-foreground">
+                {subscription.cancelAtPeriodEnd ? "Access until" : "Renews"}{" "}
+                <time dateTime={subscription.renewsAt ?? undefined}>
+                  {renewalDate}
+                </time>
               </p>
             ) : null}
           </div>
-          <span className={statusBadge(badgeTone)}>{planDetails.label}</span>
-        </div>
-        <p className="text-xs text-muted-foreground">{getUsageText(usage)}</p>
-        <ul className="space-y-2 text-xs text-muted-foreground">
-          {planDetails.features.map((feature) => (
-            <li key={feature}>{feature}</li>
-          ))}
-        </ul>
-      </CardContent>
-      <CardFooter className="flex flex-wrap gap-2">
-        {subscription.plan === "free" ? <UpgradeButton /> : null}
-        {subscription.plan === "pro" ? (
-          <CancelSubscriptionButton
-            disabled={subscription.status === "canceled"}
-          />
-        ) : null}
-      </CardFooter>
-    </Card>
+
+          <div>
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <span className="font-medium">Review usage this month</span>
+              <span className="text-muted-foreground">
+                {usage.limit === null
+                  ? `${usage.used} used · Unlimited`
+                  : `${usage.used} of ${usage.limit}`}
+              </span>
+            </div>
+            {usage.limit !== null ? (
+              <div
+                className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
+                role="progressbar"
+                aria-label="Monthly AI review usage"
+                aria-valuemin={0}
+                aria-valuemax={usage.limit}
+                aria-valuenow={Math.min(usage.used, usage.limit)}
+              >
+                <div
+                  className="h-full rounded-full bg-primary transition-[width]"
+                  style={{ width: `${usagePercent}%` }}
+                />
+              </div>
+            ) : null}
+          </div>
+
+          <ul className="space-y-2 border-t pt-4 text-sm text-muted-foreground">
+            {plan.features.map((feature) => (
+              <li key={feature} className="flex items-start gap-2">
+                <span
+                  aria-hidden="true"
+                  className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"
+                />
+                {feature}
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+        <CardContent className="border-t pt-4">
+          {subscription.plan === "free" ? (
+            <UpgradeButton />
+          ) : (
+            <CancelSubscriptionButton
+              disabled={subscription.cancelAtPeriodEnd}
+            />
+          )}
+        </CardContent>
+      </Card>
+    </section>
   );
 }
 
-/**
- * Settings page with tabbed Profile and Subscription sections.
- *
- * @param profile - User profile data from the server.
- * @param subscription - Billing subscription state.
- * @param usage - Monthly review usage summary.
- * @returns Tabbed settings UI below `DashboardHeader`.
- */
 export function SettingsContent({
   profile,
   subscription,
   usage,
+  installation,
 }: SettingsContentProps) {
+  const displayName = getDisplayName(profile);
+
   return (
-    <div className="flex flex-1 flex-col p-6">
-      <Tabs defaultValue="profile" className="w-full max-w-2xl">
-        <TabsList>
-          <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="subscription">Subscription</TabsTrigger>
-        </TabsList>
+    <main className="flex flex-1 flex-col gap-6 bg-background p-4 sm:p-6 lg:p-8">
+      <section aria-label="Account settings">
+        <Card className="max-w-3xl">
+          <CardHeader className="border-b">
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <UserCircle className="size-5" />
+              </span>
+              <div>
+                <CardTitle>Account</CardTitle>
+                <CardDescription>
+                  Your account details from the GitHub sign-in provider.
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 pt-4 sm:flex-row sm:items-center">
+            <Avatar size="lg">
+              {profile.image ? (
+                <AvatarImage src={profile.image} alt={displayName} />
+              ) : null}
+              <AvatarFallback>{getInitials(profile)}</AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{displayName}</p>
+              {profile.email ? (
+                <p className="truncate text-sm text-muted-foreground">
+                  {profile.email}
+                </p>
+              ) : null}
+              <p className="text-xs text-muted-foreground">
+                Member since {format(new Date(profile.memberSince), "MMMM yyyy")}
+              </p>
+            </div>
+            <span className="text-xs text-muted-foreground sm:ml-auto">
+              Profile details are managed by GitHub.
+            </span>
+          </CardContent>
+        </Card>
+      </section>
 
-        <TabsContent value="profile" className="mt-6 space-y-6">
-          <ProfileTab profile={profile} />
-        </TabsContent>
+      <section aria-label="GitHub connection settings">
+        <Card className="max-w-3xl">
+          <CardHeader className="border-b">
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <GithubLogo className="size-5" />
+              </span>
+              <div>
+                <CardTitle>GitHub App</CardTitle>
+                <CardDescription>
+                  Connect the repositories Prism can review.
+                </CardDescription>
+              </div>
+              <span
+                className={`${statusBadge(installation.connected ? "success" : "neutral")} ml-auto`}
+              >
+                {installation.connected ? "Connected" : "Not connected"}
+              </span>
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted-foreground">
+              {installation.connected
+                ? `Installed for ${installation.accountLogin ? `@${installation.accountLogin}` : "your GitHub account"}.`
+                : "Install the GitHub App to access repositories and review pull requests."}
+            </p>
+            <Button
+              nativeButton={false}
+              render={<Link href={DASHBOARD_ROUTES.github} />}
+            >
+              {installation.connected ? "Manage connection" : "Connect GitHub"}
+              <ArrowRight />
+            </Button>
+          </CardContent>
+        </Card>
+      </section>
 
-        <TabsContent value="subscription" className="mt-6 space-y-6">
-          <SubscriptionTab subscription={subscription} usage={usage} />
-        </TabsContent>
-      </Tabs>
-    </div>
+      <SubscriptionSection subscription={subscription} usage={usage} />
+    </main>
   );
 }

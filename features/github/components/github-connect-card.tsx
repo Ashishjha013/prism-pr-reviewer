@@ -140,13 +140,18 @@ export function GithubConnectCard({
 
     return (
         <div className="flex flex-1 flex-col gap-6 p-6">
-            <Card className={cn("max-w-2xl transition-colors", cardBorderClass)}>
+            <Card
+                className={cn(
+                    "max-w-2xl shadow-sm transition-colors",
+                    cardBorderClass
+                )}
+            >
                 <CardHeader>
                     <div className="flex items-start justify-between gap-4">
                         <div className="flex items-center gap-3">
                             <span
                                 className={cn(
-                                    "flex size-10 items-center justify-center rounded-none border",
+                                    "flex size-10 items-center justify-center rounded-xl border",
                                     iconWrapperClass
                                 )}
                             >

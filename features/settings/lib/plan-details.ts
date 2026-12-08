@@ -8,14 +8,14 @@ export const PLAN_DETAILS: Record<
     label: "Free",
     features: [
       "Up to 5 AI reviews per month",
-      "Public and private repositories only",
+      "Public and private repositories",
       "Community support",
     ],
   },
   pro: {
     label: "Pro",
     features: [
-      "Unlimited AI reviews on connected repos",
+      "Unlimited AI reviews on connected repositories",
       "Public and private repository support",
       "Priority support",
     ],

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import Script from "next/script";
 import { useState } from "react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+
 import { Button } from "@/components/ui/button";
 import { statusButtonClass } from "@/features/dashboard/lib/status-style";
 import { startProSubscription } from "@/lib/billing";
@@ -33,7 +33,7 @@ export function UpgradeButton() {
     }
 
     if (!window.Razorpay) {
-      toast.error("Checkout is still loading, please try again in a moment.");
+      toast.error("Checkout is still loading. Please try again shortly.");
       return;
     }
 
@@ -41,17 +41,18 @@ export function UpgradeButton() {
 
     try {
       const { subscriptionId } = await startProSubscription();
-
       const checkout = new window.Razorpay({
         key,
         subscription_id: subscriptionId,
-        name: "Prism Code PR Reviewer",
+        name: "Prism PR Reviewer",
         description: "Pro plan — unlimited AI reviews",
         handler: () => {
-          toast.success(
-            "Payment successful! Your Pro plan will activate shortly.",
-          );
+          toast.success("Payment received. Pro access will activate shortly.");
+          setLoading(false);
           router.refresh();
+        },
+        modal: {
+          ondismiss: () => setLoading(false),
         },
       });
 
@@ -60,17 +61,17 @@ export function UpgradeButton() {
       const message =
         error instanceof Error ? error.message : "Could not start checkout.";
       toast.error(message);
-    } finally {
       setLoading(false);
     }
   }
+
   return (
     <>
-      <Script src={RAZORPAY_SCRIPT_URL} strategy="lazyOnload"></Script>
+      <Script src={RAZORPAY_SCRIPT_URL} strategy="lazyOnload" />
       <Button
         onClick={handleUpgrade}
         disabled={loading}
-        className={cn(statusButtonClass.success)}
+        className={statusButtonClass.success}
       >
         {loading ? "Opening checkout…" : "Upgrade to Pro"}
       </Button>

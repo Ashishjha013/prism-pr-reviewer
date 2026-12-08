@@ -40,4 +40,5 @@ export type UserSubscription = {
   plan: SubscriptionPlan;
   status: "active" | "canceled" | "trialing";
   renewsAt: string | null;
+  cancelAtPeriodEnd: boolean;
 };

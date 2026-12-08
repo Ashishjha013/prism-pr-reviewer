@@ -59,6 +59,12 @@ Displays account and subscription information, monthly usage, and plan managemen
 
 ![Settings and billing](docs/screenshots/05-settings.png)
 
+### 6. AI-generated pull request review
+
+Prism posts its review directly to GitHub, with a concise summary, what looks good, suggestions, and specific issues. Findings include context and actionable guidance, such as a parameterized-query fix for SQL injection.
+
+![AI-generated pull request review on GitHub](docs/screenshots/06-ai-review.png)
+
 ## Architecture
 
 ```mermaid

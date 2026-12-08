@@ -33,7 +33,7 @@ Prism is designed to assist human reviewers, not replace them.
 
 Introduces Prism, its repository-aware review workflow, and available plans. It gives developers an entry point into the application.
 
-[View landing page screenshot](docs/screenshots/01-landing-page.png)
+![landing page](docs/screenshots/01-landing-page.png)
 
 ### 2. GitHub sign-in
 
